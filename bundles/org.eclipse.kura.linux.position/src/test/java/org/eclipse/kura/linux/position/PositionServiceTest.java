@@ -242,15 +242,7 @@ public class PositionServiceTest {
         assertNotNull(fixture.ps.getDateTime());
         assertEquals(new HashSet<>(Arrays.asList(GNSSType.GPS)), fixture.ps.getGnssTypes());
 
-        final NmeaPosition nmeaPosition = fixture.ps.getNmeaPosition();
-
-        assertEquals(46.0d, nmeaPosition.getLatitude(), EPS);
-        assertEquals(15.0d, nmeaPosition.getLongitude(), EPS);
-        assertEquals(300, nmeaPosition.getAltitude(), EPS);
-
-        assertNull(fixture.ps.getNmeaDate());
-        assertNull(fixture.ps.getNmeaTime());
-        assertNull(fixture.ps.getLastSentence());
+        // NMEA accessors were removed from PositionService; static mode has no parsed data.
 
         fixture.ps.deactivate();
     }
@@ -527,10 +519,10 @@ public class PositionServiceTest {
         assertTrue(fixture.ps.isLocked());
 
         final Position position = fixture.ps.getPosition();
-        final NmeaPosition nmeaPosition = fixture.ps.getNmeaPosition();
-        final String date = fixture.ps.getNmeaDate();
-        final String time = fixture.ps.getNmeaTime();
-        final String lastSentence = fixture.ps.getLastSentence();
+        final NmeaPosition nmeaPosition = fixture.positionProvider.getNmeaPosition();
+        final String date = fixture.positionProvider.getNmeaDate();
+        final String time = fixture.positionProvider.getNmeaTime();
+        final String lastSentence = fixture.positionProvider.getLastSentence();
         final Set<GNSSType> gnssTypes = fixture.ps.getGnssTypes();
 
         // from GGA
