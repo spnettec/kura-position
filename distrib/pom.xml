@@ -13,22 +13,16 @@
      Eurotech
 
 -->
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-
     <parent>
         <groupId>org.eclipse.kura</groupId>
         <artifactId>kura-position.parent</artifactId>
         <version>2.0.0-SNAPSHOT</version>
         <relativePath>../bundles/pom.xml</relativePath>
     </parent>
-
     <artifactId>kura-position.distrib</artifactId>
     <packaging>pom</packaging>
-
     <!-- Insert your bundles as dependencies -->
     <dependencies>
         <dependency>
@@ -47,15 +41,12 @@
             <version>1.0.0</version>
         </dependency>
     </dependencies>
-
     <!-- Change this if your org is different -->
     <organization>
         <name>Eclipse Kura</name>
         <url>https://eclipse.dev/kura/</url>
     </organization>
-
     <properties>
-
         <!--
             With n being the start level, config.ini will be populated depending on which plugins directory the
         bundle is put:
@@ -65,31 +56,25 @@
         <position.addon.installation.dir>/opt/eclipse/kura/siblings/position/4s</position.addon.installation.dir>
         <rest.position.addon.installation.dir>/opt/eclipse/kura/siblings/position/4s</rest.position.addon.installation.dir>
         <gpsd4java.installation.dir>/opt/eclipse/kura/siblings/position/3</gpsd4java.installation.dir>
-
         <!-- name of the JAR produced in bundles/target -->
         <position.jar.name>org.eclipse.kura.linux.position-2.0.0-SNAPSHOT.jar</position.jar.name>
         <rest.position.jar.name>org.eclipse.kura.rest.position.provider-2.0.0-SNAPSHOT.jar</rest.position.jar.name>
         <gpsd4java.jar.name>gpsd4java-1.0.0.jar</gpsd4java.jar.name>
-
         <!--
             Available DEB architectures:
             all, amd64, arm64
         -->
         <deb.architecture>all</deb.architecture>
-
         <!-- final name of the generated debian package -->
         <package.name>kura-position</package.name>
-
         <!-- properties used for artifact upload on artifactory repository -->
         <kura.repo.distribution>kura-6</kura.repo.distribution>
         <kura.repo.module>base</kura.repo.module>
-
         <!-- edit following fields and file deb/control/control -->
         <summary>Eclipse Kura Position Addon</summary>
         <long.description>The Eclipse Kura Position Addon provides services for geolocalization and
             the associated rest api to retrieve the position data.</long.description>
     </properties>
-
     <profiles>
         <!-- Internal profile: FOR INTERNAL USE ONLY - active if -DreleaseBuild is *not* specified. -->
         <profile>
@@ -102,7 +87,6 @@
             <properties>
                 <maven.build.timestamp.format>yyyyMMddHHmm</maven.build.timestamp.format>
                 <package.snapshot>git${maven.build.timestamp}.${git.commit.id.abbrev}</package.snapshot>
-
                 <package.version>${release.version}~${package.snapshot}</package.version>
                 <package.revision>1</package.revision>
             </properties>
@@ -146,7 +130,6 @@
             </build>
         </profile>
     </profiles>
-
     <build>
         <plugins>
             <!-- Responsible for removing the "-SNAPSHOT" from the project.version -->
@@ -164,13 +147,12 @@
                             <name>release.version</name>
                             <value>${project.version}</value>
                             <regex>-SNAPSHOT</regex>
-                            <replacement></replacement>
+                            <replacement />
                             <failIfNoMatch>false</failIfNoMatch>
                         </configuration>
                     </execution>
                 </executions>
             </plugin>
-
             <!-- Responsible for retrieving the short git commit (defaults to length 7) -->
             <plugin>
                 <groupId>io.github.git-commit-id</groupId>
@@ -194,7 +176,6 @@
                     </includeOnlyProperties>
                 </configuration>
             </plugin>
-
             <!-- Responsible for copying the dependencies into a known location -->
             <plugin>
                 <artifactId>maven-dependency-plugin</artifactId>
@@ -214,7 +195,6 @@
                     </execution>
                 </executions>
             </plugin>
-
             <plugin>
                 <groupId>org.vafer</groupId>
                 <artifactId>jdeb</artifactId>
@@ -246,7 +226,6 @@
                                         <filemode>600</filemode>
                                     </mapper>
                                 </data>
-
                                 <data>
                                     <src>
                                         ${project.build.directory}/plugins/${rest.position.jar.name}</src>
@@ -259,7 +238,6 @@
                                         <filemode>600</filemode>
                                     </mapper>
                                 </data>
-
                                 <data>
                                     <src>
                                         ${project.build.directory}/plugins/${gpsd4java.jar.name}</src>
@@ -272,7 +250,6 @@
                                         <filemode>600</filemode>
                                     </mapper>
                                 </data>
-
                                 <!-- .data scripts for postinst/postrm -->
                                 <data>
                                     <src>${project.basedir}/src/main/resources/scripts/kura_position_install.sh</src>
@@ -301,7 +278,7 @@
                     </execution>
                 </executions>
             </plugin>
-
         </plugins>
     </build>
 </project>
+
