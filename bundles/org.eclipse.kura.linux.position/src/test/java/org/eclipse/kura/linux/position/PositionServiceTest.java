@@ -35,6 +35,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import javax.xml.xpath.XPathFactory;
+
 import org.eclipse.kura.KuraException;
 import org.eclipse.kura.comm.CommConnection;
 import org.eclipse.kura.comm.CommURI;
@@ -54,12 +56,24 @@ import org.osgi.service.event.Event;
 import org.osgi.service.event.EventAdmin;
 import org.eclipse.kura.comm.CommConnectionFactory;
 import org.osgi.util.position.Position;
+import org.xml.sax.InputSource;
 
 public class PositionServiceTest {
 
     private static final double EPS = 0.000001;
 
     private final java.util.List<PositionServiceImpl> services = new java.util.ArrayList<>();
+
+    @Test
+    void serialProviderReferencesCoreCommConnectionFactory() throws Exception {
+        try (InputStream descriptor = SerialDevicePositionProvider.class
+                .getResourceAsStream("/OSGI-INF/serialDevicePositionProvider.xml")) {
+            assertNotNull(descriptor);
+            String serviceType = XPathFactory.newInstance().newXPath().evaluate(
+                    "/*/reference[@name='ConnectionFactory']/@interface", new InputSource(descriptor));
+            assertEquals(CommConnectionFactory.class.getName(), serviceType);
+        }
+    }
 
     @AfterEach
     void stopPositionServices() {
