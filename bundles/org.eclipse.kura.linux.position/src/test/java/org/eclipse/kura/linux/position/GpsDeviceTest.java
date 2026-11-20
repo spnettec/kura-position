@@ -26,6 +26,8 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.nio.charset.StandardCharsets;
 import java.io.SequenceInputStream;
 import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
@@ -124,6 +126,30 @@ public class GpsDeviceTest implements LockStatusListener {
         gps = new GpsDevice(connFactoryMock, commUri, this);
 
         verify(is, org.mockito.Mockito.timeout(3000).times(1)).close();
+    }
+
+    @Test
+    void readTimeoutPreservesThePartialSentence() throws Exception {
+        InputStream stream = mock(InputStream.class);
+        byte[] sentence = "$GPRMC,121041.000,A,4655.3772,N,01513.6390,E,0.31,319.55,220517,,*7\n"
+                .getBytes(StandardCharsets.US_ASCII);
+        when(stream.read(any(byte[].class), anyInt(), anyInt())).thenAnswer(call -> {
+            System.arraycopy(sentence, 0, call.getArgument(0), (int) call.getArgument(1), 4);
+            return 4;
+        }).thenThrow(new InterruptedIOException("serial read timeout")).thenAnswer(call -> {
+            System.arraycopy(sentence, 4, call.getArgument(0), (int) call.getArgument(1), sentence.length - 4);
+            return sentence.length - 4;
+        }).thenThrow(new IOException("port disconnected"));
+
+        CommConnection connection = mock(CommConnection.class);
+        when(connection.openInputStream()).thenReturn(stream);
+        CommConnectionFactory factory = mock(CommConnectionFactory.class);
+        when(factory.createConnection(any(CommURI.class))).thenReturn(connection);
+        LockStatusListener listener = mock(LockStatusListener.class);
+        gps = new GpsDevice(factory, new CommURI.Builder("1").build(), listener);
+
+        verify(listener, org.mockito.Mockito.timeout(3000)).onLockStatusChanged(true);
+        verify(connection, org.mockito.Mockito.timeout(3000)).close();
     }
 
     @Test

@@ -16,6 +16,8 @@ import static java.util.Objects.requireNonNull;
 
 import java.io.BufferedInputStream;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.time.LocalDateTime;
 import java.util.Set;
 
 import org.eclipse.kura.comm.CommConnection;
@@ -83,8 +85,12 @@ public class GpsDevice {
         return this.nmeaParser.getTimeNmea();
     }
 
+    public synchronized LocalDateTime getDateTime() {
+        return this.nmeaParser.getDateTime();
+    }
+
     public synchronized Set<GNSSType> getGnssTypes() {
-        return this.nmeaParser.getGnssTypes();
+        return Set.copyOf(this.nmeaParser.getGnssTypes());
     }
 
     public void disconnect() {
@@ -92,7 +98,7 @@ public class GpsDevice {
         this.commThread.disconnect();
     }
 
-    public String getLastSentence() {
+    public synchronized String getLastSentence() {
         return this.lastSentence;
     }
 
@@ -114,7 +120,7 @@ public class GpsDevice {
 
         private InputStream in = null;
         private CommConnection conn = null;
-        private boolean run = true;
+        private volatile boolean run = true;
 
         public SerialCommunicate(final CommConnectionFactory connFactory, final CommURI commURI)
                 throws PositionException {
@@ -187,6 +193,12 @@ public class GpsDevice {
                 }
                 try {
                     c = this.in.read();
+                } catch (InterruptedIOException timeout) {
+                    if (!this.run || isInterrupted()) {
+                        return false;
+                    }
+                    // A quiet port may time out between two bytes of the same sentence.
+                    continue;
                 } catch (Exception e) {
                     logger.error("Exception in gps read", e);
                     return false;
@@ -221,7 +233,7 @@ public class GpsDevice {
             try {
                 final boolean isValid;
 
-                synchronized (this) {
+                synchronized (GpsDevice.this) {
                     isValid = GpsDevice.this.nmeaParser.parseSentence(sentence);
                     GpsDevice.this.lastSentence = sentence;
                 }

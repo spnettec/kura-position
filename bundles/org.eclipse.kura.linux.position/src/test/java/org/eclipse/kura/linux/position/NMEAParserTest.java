@@ -14,8 +14,11 @@ package org.eclipse.kura.linux.position;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+
+import java.time.LocalDateTime;
 
 import org.eclipse.kura.linux.position.serial.NMEAParser;
 import org.eclipse.kura.linux.position.serial.NMEAParser.ParseException;
@@ -24,6 +27,24 @@ import org.junit.jupiter.api.Test;
 public class NMEAParserTest {
 
     private static final double EPS = 0.000001;
+
+    @Test
+    void undatedTimeDoesNotAcquireThePreviousDaysDate() throws ParseException {
+        NMEAParser parser = new NMEAParser();
+        assertNull(parser.getDateTime());
+        parser.parseSentence(sentence("GPRMC,235959.125,A,3112.000,N,12130.000,E,0,0,211126,,,A"));
+        parser.parseSentence(sentence("GPGGA,000000.250,3112.000,N,12130.000,E,1,06,1.0,5,M,0,M,,"));
+        assertEquals("000000.250", parser.getTimeNmea());
+        assertEquals(LocalDateTime.of(2026, 11, 21, 23, 59, 59, 125_000_000), parser.getDateTime());
+        parser.parseSentence(sentence("GPRMC,000001.250,A,3112.000,N,12130.000,E,0,0,221126,,,A"));
+        assertEquals(LocalDateTime.of(2026, 11, 22, 0, 0, 1, 250_000_000), parser.getDateTime());
+        assertTrue(parser.parseSentence(sentence("GPRMC,000002,A,3112.000,N,12130.000,E,0,0,311126,,,A")));
+        assertNull(parser.getDateTime());
+    }
+
+    private static String sentence(String body) {
+        return "$" + body + String.format("*%02X\n", body.chars().reduce(0, (a, b) -> a ^ b));
+    }
 
     @Test
     public void testConvertPositionlat90S() {

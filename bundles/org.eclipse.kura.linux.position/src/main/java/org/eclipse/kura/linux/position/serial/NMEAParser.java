@@ -14,9 +14,16 @@ package org.eclipse.kura.linux.position.serial;
 
 import static java.lang.Math.toRadians;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoField;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.eclipse.kura.position.GNSSType;
@@ -31,6 +38,11 @@ import org.osgi.util.position.Position;
  */
 public class NMEAParser {
 
+    private static final DateTimeFormatter RMC_UTC = new DateTimeFormatterBuilder().appendPattern("ddMMuu HHmmss")
+            .appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true).toFormatter(Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
+
+    private LocalDateTime dateTime;
     private int fixQuality;
     private String timeNmea;
     private String dateNmea;
@@ -195,6 +207,7 @@ public class NMEAParser {
 
     private void parseRMCSentence(List<String> tokens) {
         if (tokens.size() > 9) {
+            this.dateTime = parseUtc(tokens.get(9), tokens.get(1));
             if (!tokens.get(1).isEmpty()) {
                 this.timeNmea = tokens.get(1);
             }
@@ -229,6 +242,19 @@ public class NMEAParser {
             }
         } else {
             this.validPosition = false;
+            this.dateTime = null;
+        }
+    }
+
+    // RMC supplies a paired date and time. Undated GGA times can cross midnight.
+    private static LocalDateTime parseUtc(String date, String time) {
+        if (date.isEmpty() || time.isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(date + " " + time, RMC_UTC);
+        } catch (DateTimeParseException e) {
+            return null;
         }
     }
 
@@ -336,6 +362,10 @@ public class NMEAParser {
         }
 
         return actualChecksum == parsedChecksum;
+    }
+
+    public LocalDateTime getDateTime() {
+        return this.dateTime;
     }
 
     public String getTimeNmea() {

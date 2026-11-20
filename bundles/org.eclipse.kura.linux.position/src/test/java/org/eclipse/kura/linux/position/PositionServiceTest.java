@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -73,6 +74,21 @@ public class PositionServiceTest {
                     "/*/reference[@name='ConnectionFactory']/@interface", new InputSource(descriptor));
             assertEquals(CommConnectionFactory.class.getName(), serviceType);
         }
+    }
+
+    @Test
+    void serialUtcSupportsWholeSecondsAndFractionalSeconds() throws IOException {
+        assertSerialUtc("000102", LocalDateTime.of(2026, 11, 21, 0, 1, 2));
+        assertSerialUtc("174512.750", LocalDateTime.of(2026, 11, 21, 17, 45, 12, 750_000_000));
+    }
+
+    private void assertSerialUtc(String time, LocalDateTime expected) throws IOException {
+        String body = "GPRMC," + time + ",A,3112.000,N,12130.000,E,0.0,0.0,211126,,,A";
+        String sentence = "$" + body + String.format("*%02X%n", body.chars().reduce(0, (a, b) -> a ^ b));
+        PositionServiceTestFixture fixture = new PositionServiceTestFixture(sentence);
+        fixture.ps.activate(getDefaultProperties());
+        verify(fixture.eventAdmin, org.mockito.Mockito.timeout(3000)).postEvent(argThat(isPositionLockedEvent));
+        assertEquals(expected, fixture.ps.getDateTime());
     }
 
     @AfterEach
@@ -295,6 +311,7 @@ public class PositionServiceTest {
         assertEquals(0.0, fixture.ps.getPosition().getAltitude().getValue(), EPS);
 
         assertNull(fixture.getGpsDevice());
+        assertTrue(fixture.ps.getGnssTypes().isEmpty());
 
         fixture.ps.deactivate();
     }
