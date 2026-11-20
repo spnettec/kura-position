@@ -14,6 +14,7 @@ package org.eclipse.kura.linux.position;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.mock;
@@ -23,6 +24,7 @@ import java.io.IOException;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -173,6 +175,40 @@ public class UseGpsdPositionProviderTest {
         whenNMEAStreamArriveFrom(DEVICE1_JSON_STREAM);
 
         thenDateTimeIsNotNull();
+    }
+
+    @Test
+    void reportsFractionalUtcFromGpsd() throws ParseException {
+        givenGpsdPositionProvider();
+        givenProperties(defaultProperties());
+        givenGpsdProviderIsStarted();
+
+        TPVObject fix = (TPVObject) this.parser.parse("""
+                {"class":"TPV","mode":2,"lat":31.2,"lon":121.5,"time":"2026-11-21T12:04:10.375Z"}
+                """);
+        this.gpsdPositionProvider.handleTPV(fix);
+        assertEquals(LocalDateTime.parse("2026-11-21T12:04:10.375"), this.gpsdPositionProvider.getDateTime());
+
+        fix.setTimestamp(-0.125);
+        this.gpsdPositionProvider.handleTPV(fix);
+        assertEquals(LocalDateTime.parse("1969-12-31T23:59:59.875"), this.gpsdPositionProvider.getDateTime());
+    }
+
+    @Test
+    void missingGpsdTimeDoesNotReportTheEpoch() throws ParseException {
+        givenGpsdPositionProvider();
+        givenProperties(defaultProperties());
+        givenGpsdProviderIsStarted();
+
+        assertNull(this.gpsdPositionProvider.getDateTime());
+        TPVObject fix = (TPVObject) this.parser.parse("""
+                {"class":"TPV","mode":2,"lat":31.2,"lon":121.5}
+                """);
+        this.gpsdPositionProvider.handleTPV(fix);
+        assertNull(this.gpsdPositionProvider.getDateTime());
+        fix.setTimestamp(0);
+        this.gpsdPositionProvider.handleTPV(fix);
+        assertEquals(LocalDateTime.parse("1970-01-01T00:00:00"), this.gpsdPositionProvider.getDateTime());
     }
 
     @Test
