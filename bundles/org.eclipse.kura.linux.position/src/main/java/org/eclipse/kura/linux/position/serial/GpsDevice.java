@@ -42,6 +42,7 @@ public class GpsDevice {
 
     private static final Logger logger = LoggerFactory.getLogger(GpsDevice.class);
 
+    private static final int IDLE_POLL_INTERVAL_MS = 25;
     private static final int SERIAL_TIMEOUT_MS = 2000;
     private static final int TERMINATION_TIMEOUT_MS = SERIAL_TIMEOUT_MS + 1000;
 
@@ -194,17 +195,19 @@ public class GpsDevice {
                 try {
                     c = this.in.read();
                 } catch (InterruptedIOException timeout) {
-                    if (!this.run || isInterrupted()) {
-                        return false;
-                    }
-                    // A quiet port may time out between two bytes of the same sentence.
-                    continue;
+                    c = -1;
                 } catch (Exception e) {
                     logger.error("Exception in gps read", e);
                     return false;
                 }
                 if (c == -1) {
-                    logger.debug("Read timed out");
+                    // A nonblocking serial port reports idle immediately, even mid-sentence.
+                    try {
+                        Thread.sleep(IDLE_POLL_INTERVAL_MS);
+                    } catch (InterruptedException e) {
+                        interrupt();
+                        return false;
+                    }
                 } else if (c != 13) {
                     readBuffer.append((char) c);
                 }

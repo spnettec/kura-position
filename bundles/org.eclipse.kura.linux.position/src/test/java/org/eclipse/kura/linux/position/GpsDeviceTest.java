@@ -129,6 +129,32 @@ public class GpsDeviceTest implements LockStatusListener {
     }
 
     @Test
+    void quietNonblockingPortWaitsBetweenReadAttempts() throws Exception {
+        final long[] starts = new long[3];
+        InputStream stream = mock(InputStream.class);
+        when(stream.read(any(byte[].class), anyInt(), anyInt())).thenAnswer(call -> {
+            starts[0] = System.nanoTime();
+            throw new InterruptedIOException("no data");
+        }).thenAnswer(call -> {
+            starts[1] = System.nanoTime();
+            return -1;
+        }).thenAnswer(call -> {
+            starts[2] = System.nanoTime();
+            throw new IOException("port closed");
+        });
+
+        CommConnection connection = mock(CommConnection.class);
+        when(connection.openInputStream()).thenReturn(stream);
+        CommConnectionFactory factory = mock(CommConnectionFactory.class);
+        when(factory.createConnection(any(CommURI.class))).thenReturn(connection);
+        gps = new GpsDevice(factory, new CommURI.Builder("1").build(), this);
+
+        verify(connection, org.mockito.Mockito.timeout(3000)).close();
+        assertTrue(starts[1] - starts[0] >= TimeUnit.MILLISECONDS.toNanos(10));
+        assertTrue(starts[2] - starts[1] >= TimeUnit.MILLISECONDS.toNanos(10));
+    }
+
+    @Test
     void readTimeoutPreservesThePartialSentence() throws Exception {
         InputStream stream = mock(InputStream.class);
         byte[] sentence = "$GPRMC,121041.000,A,4655.3772,N,01513.6390,E,0.31,319.55,220517,,*7\n"
