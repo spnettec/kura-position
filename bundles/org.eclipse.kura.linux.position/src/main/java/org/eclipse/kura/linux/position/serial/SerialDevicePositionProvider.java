@@ -13,7 +13,6 @@
 package org.eclipse.kura.linux.position.serial;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Set;
 
 import org.eclipse.kura.comm.CommConnectionFactory;
@@ -44,8 +43,6 @@ public class SerialDevicePositionProvider implements PositionProvider {
     private PositionServiceOptions configuration;
 
     private LockStatusListener lockStatusListener;
-
-    private DateTimeFormatter nmeaDateTimePattern = DateTimeFormatter.ofPattern("ddMMyy hhmmss");
 
     private static final Position ZERO_POSITION;
     private static final NmeaPosition ZERO_NMEA_POSITION;
@@ -200,12 +197,8 @@ public class SerialDevicePositionProvider implements PositionProvider {
 
     @Override
     public LocalDateTime getDateTime() {
-        if (this.gpsDevice != null) {
-            String nmeaDateTime = this.getNmeaDate() + " " + this.getNmeaTime();
-            return LocalDateTime.parse(nmeaDateTime, nmeaDateTimePattern);
-        } else {
-            return null;
-        }
+        GpsDevice device = this.gpsDevice;
+        return device == null ? null : device.getDateTime();
     }
 
     @Override
@@ -235,7 +228,8 @@ public class SerialDevicePositionProvider implements PositionProvider {
 
     @Override
     public Set<GNSSType> getGnssTypes() {
-        return this.gpsDevice.getGnssTypes();
+        GpsDevice device = this.gpsDevice;
+        return device == null ? Set.of() : device.getGnssTypes();
     }
 
     public GpsDevice getGpsDevice() {

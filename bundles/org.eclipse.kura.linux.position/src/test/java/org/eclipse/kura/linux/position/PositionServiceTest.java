@@ -29,11 +29,14 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+
+import javax.xml.xpath.XPathFactory;
 
 import org.eclipse.kura.KuraException;
 import org.eclipse.kura.comm.CommConnection;
@@ -54,12 +57,39 @@ import org.osgi.service.event.Event;
 import org.osgi.service.event.EventAdmin;
 import org.eclipse.kura.comm.CommConnectionFactory;
 import org.osgi.util.position.Position;
+import org.xml.sax.InputSource;
 
 public class PositionServiceTest {
 
     private static final double EPS = 0.000001;
 
     private final java.util.List<PositionServiceImpl> services = new java.util.ArrayList<>();
+
+    @Test
+    void serialProviderReferencesCoreCommConnectionFactory() throws Exception {
+        try (InputStream descriptor = SerialDevicePositionProvider.class
+                .getResourceAsStream("/OSGI-INF/serialDevicePositionProvider.xml")) {
+            assertNotNull(descriptor);
+            String serviceType = XPathFactory.newInstance().newXPath().evaluate(
+                    "/*/reference[@name='ConnectionFactory']/@interface", new InputSource(descriptor));
+            assertEquals(CommConnectionFactory.class.getName(), serviceType);
+        }
+    }
+
+    @Test
+    void serialUtcSupportsWholeSecondsAndFractionalSeconds() throws IOException {
+        assertSerialUtc("000102", LocalDateTime.of(2026, 11, 21, 0, 1, 2));
+        assertSerialUtc("174512.750", LocalDateTime.of(2026, 11, 21, 17, 45, 12, 750_000_000));
+    }
+
+    private void assertSerialUtc(String time, LocalDateTime expected) throws IOException {
+        String body = "GPRMC," + time + ",A,3112.000,N,12130.000,E,0.0,0.0,211126,,,A";
+        String sentence = "$" + body + String.format("*%02X%n", body.chars().reduce(0, (a, b) -> a ^ b));
+        PositionServiceTestFixture fixture = new PositionServiceTestFixture(sentence);
+        fixture.ps.activate(getDefaultProperties());
+        verify(fixture.eventAdmin, org.mockito.Mockito.timeout(3000)).postEvent(argThat(isPositionLockedEvent));
+        assertEquals(expected, fixture.ps.getDateTime());
+    }
 
     @AfterEach
     void stopPositionServices() {
@@ -281,6 +311,7 @@ public class PositionServiceTest {
         assertEquals(0.0, fixture.ps.getPosition().getAltitude().getValue(), EPS);
 
         assertNull(fixture.getGpsDevice());
+        assertTrue(fixture.ps.getGnssTypes().isEmpty());
 
         fixture.ps.deactivate();
     }

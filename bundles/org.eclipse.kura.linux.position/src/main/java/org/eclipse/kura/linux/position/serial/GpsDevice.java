@@ -16,6 +16,8 @@ import static java.util.Objects.requireNonNull;
 
 import java.io.BufferedInputStream;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.time.LocalDateTime;
 import java.util.Set;
 
 import org.eclipse.kura.comm.CommConnection;
@@ -40,6 +42,7 @@ public class GpsDevice {
 
     private static final Logger logger = LoggerFactory.getLogger(GpsDevice.class);
 
+    private static final int IDLE_POLL_INTERVAL_MS = 25;
     private static final int SERIAL_TIMEOUT_MS = 2000;
     private static final int TERMINATION_TIMEOUT_MS = SERIAL_TIMEOUT_MS + 1000;
 
@@ -83,8 +86,12 @@ public class GpsDevice {
         return this.nmeaParser.getTimeNmea();
     }
 
+    public synchronized LocalDateTime getDateTime() {
+        return this.nmeaParser.getDateTime();
+    }
+
     public synchronized Set<GNSSType> getGnssTypes() {
-        return this.nmeaParser.getGnssTypes();
+        return Set.copyOf(this.nmeaParser.getGnssTypes());
     }
 
     public void disconnect() {
@@ -92,7 +99,7 @@ public class GpsDevice {
         this.commThread.disconnect();
     }
 
-    public String getLastSentence() {
+    public synchronized String getLastSentence() {
         return this.lastSentence;
     }
 
@@ -114,7 +121,7 @@ public class GpsDevice {
 
         private InputStream in = null;
         private CommConnection conn = null;
-        private boolean run = true;
+        private volatile boolean run = true;
 
         public SerialCommunicate(final CommConnectionFactory connFactory, final CommURI commURI)
                 throws PositionException {
@@ -187,12 +194,20 @@ public class GpsDevice {
                 }
                 try {
                     c = this.in.read();
+                } catch (InterruptedIOException timeout) {
+                    c = -1;
                 } catch (Exception e) {
                     logger.error("Exception in gps read", e);
                     return false;
                 }
                 if (c == -1) {
-                    logger.debug("Read timed out");
+                    // A nonblocking serial port reports idle immediately, even mid-sentence.
+                    try {
+                        Thread.sleep(IDLE_POLL_INTERVAL_MS);
+                    } catch (InterruptedException e) {
+                        interrupt();
+                        return false;
+                    }
                 } else if (c != 13) {
                     readBuffer.append((char) c);
                 }
@@ -221,7 +236,7 @@ public class GpsDevice {
             try {
                 final boolean isValid;
 
-                synchronized (this) {
+                synchronized (GpsDevice.this) {
                     isValid = GpsDevice.this.nmeaParser.parseSentence(sentence);
                     GpsDevice.this.lastSentence = sentence;
                 }

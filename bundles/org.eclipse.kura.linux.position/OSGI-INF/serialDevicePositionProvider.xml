@@ -22,7 +22,7 @@
    <property name="service.pid" value="org.eclipse.kura.linux.position.serial.SerialDevicePositionProvider"/>
    <reference bind="setModemGpsStatusTracker" cardinality="1..1" interface="org.eclipse.kura.linux.position.serial.ModemGpsStatusTracker" name="ModemGpsStatusTracker" policy="static" unbind="unsetModemGpsStatusTracker"/>
    <reference bind="setGpsDeviceTracker" cardinality="1..1" interface="org.eclipse.kura.linux.position.serial.GpsDeviceTracker" name="GpsDeviceTracker" policy="static" unbind="unsetGpsDeviceTracker"/>
-   <reference bind="setConnectionFactory" cardinality="1..1" interface="org.osgi.service.io.ConnectionFactory" name="ConnectionFactory" policy="static" unbind="unsetConnectionFactory"/>   
+   <reference bind="setConnectionFactory" cardinality="1..1" interface="org.eclipse.kura.comm.CommConnectionFactory" name="ConnectionFactory" policy="static" unbind="unsetConnectionFactory"/>
 </scr:component>
 
 

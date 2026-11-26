@@ -15,6 +15,7 @@ package org.eclipse.kura.linux.position.gpsd;
 import static java.lang.Math.toRadians;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -131,7 +132,12 @@ public class GpsdPositionProvider implements PositionProvider, IObjectListener {
 
     @Override
     public LocalDateTime getDateTime() {
-        return LocalDateTime.ofEpochSecond(internalStateReference.get().getTimestamp().longValue(), 0, ZoneOffset.UTC);
+        double seconds = this.internalStateReference.get().getTimestamp();
+        if (!Double.isFinite(seconds)) {
+            return null;
+        }
+        int nanos = BigDecimal.valueOf(seconds).remainder(BigDecimal.ONE).movePointRight(9).intValue();
+        return LocalDateTime.ofEpochSecond((long) seconds, 0, ZoneOffset.UTC).plusNanos(nanos);
     }
 
     @Override
@@ -319,7 +325,7 @@ public class GpsdPositionProvider implements PositionProvider, IObjectListener {
         private double speedError;
         private double course;
         private double courseError;
-        private double timestamp;
+        private double timestamp = Double.NaN;
         private ENMEAMode mode = ENMEAMode.NotSeen;
 
         public GpsdInternalState() {
@@ -446,7 +452,7 @@ public class GpsdPositionProvider implements PositionProvider, IObjectListener {
             return this.latitude;
         }
 
-        public Double getTimestamp() {
+        public double getTimestamp() {
             return this.timestamp;
         }
 
