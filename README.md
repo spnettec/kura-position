@@ -9,7 +9,7 @@ Eclipse Kura™ Position addon
 Install
 -------
 
-Eclipse Kura-Position™ is compatible with Java 17.
+This fork builds Eclipse Kura-Position™ with `maven.compiler.release=21`; it requires a Java 21 runtime (the upstream “compatible with Java 17” statement no longer applies to this fork).
 
 ### Target Installer
 Eclipse Kura-Position™ provides an Eclipse Kura™ addon for position tracking, and the REST API to access position data.
@@ -36,7 +36,7 @@ In order to be able to build Eclipse Kura™ on your development machine, you ne
 
 </summary>
 
-To install Java 17, download the JDK tar archive from the [Adoptium Project Repository](https://adoptium.net/en-GB/temurin/releases/?variant=openjdk8&jvmVariant=hotspot&version=17).
+To install Java 21, download the JDK tar archive from the [Adoptium Project Repository](https://adoptium.net/en-GB/temurin/releases/?variant=openjdk8&jvmVariant=hotspot&version=21).
 
 Once downloaded, copy the tar archive in `/Library/Java/JavaVirtualMachines/` and cd into it. Unpack the archive with the following command:
 
